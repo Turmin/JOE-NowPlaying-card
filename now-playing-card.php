@@ -90,8 +90,6 @@ function fetchJsonWithCurl(string $url, int $timeout = 3): ?string {
     $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
     $error = curl_error($ch);
 
-    curl_close($ch);
-
     if ($response === false || $httpCode < 200 || $httpCode >= 300) {
         error_log('JOE API fetch failed: HTTP ' . $httpCode . ' - ' . $error);
         return null;
@@ -133,12 +131,17 @@ function getCachedJson(string $apiUrl, string $cacheFile, int $cacheTtl): ?strin
 }
 
 function getImageUrl($path) {
-    if (!$path) {
+    if (!is_string($path) || $path === '') {
         return null;
     }
 
-    if (strpos($path, 'http://') === 0 || strpos($path, 'https://') === 0) {
+    if (strpos($path, 'https://') === 0) {
         return $path;
+    }
+
+    if (strpos($path, 'http://') === 0) {
+        // Plain HTTP covers are blocked as mixed content on HTTPS pages.
+        return 'https://' . substr($path, 7);
     }
 
     if (strpos($path, '/') !== 0) {
